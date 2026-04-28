@@ -1,0 +1,23 @@
+{
+  "name": "ai-testing",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "axios": "^1.15.2",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "nodemailer": "^8.0.5",
+    "openai": "^6.34.0",
+    "pg": "^8.20.0",
+    "playwright": "^1.59.1",
+    "ws": "^8.20.0"
+  }
+}

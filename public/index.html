@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Testing Tool</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0d0f12;
+      --surface: #13161a;
+      --surface2: #1a1e24;
+      --surface3: #21262e;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-hover: rgba(255, 255, 255, 0.14);
+      --text: #e8eaed;
+      --text-muted: #7a8494;
+      --text-dim: #4a5261;
+      --accent: #4f8ef7;
+      --accent-dim: rgba(79, 142, 247, 0.12);
+      --accent-glow: rgba(79, 142, 247, 0.25);
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.1);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.2);
+      --radius: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Sora', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      flex: 1;
+      height: calc(100vh - 56px);
+      /* Ensure main fills remaining height */
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-mark {
+      width: 30px;
+      height: 30px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-mark svg {
+      width: 16px;
+      height: 16px;
+      color: white;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner-small {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--surface3);
+      border-top: 2px solid var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto;
+    }
+
+    .app-name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--text);
+    }
+
+    .app-version {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(79, 142, 247, 0.2);
+      border-radius: 20px;
+      padding: 2px 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    /* ── Main content ── */
+    .main {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Sidebar / Config Panel ── */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .sidebar-header h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .sidebar-body {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field label svg {
+      width: 12px;
+      height: 12px;
+      opacity: 0.6;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: -4px;
+    }
+
+    input[type="text"],
+    textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12.5px;
+      padding: 10px 13px;
+      width: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      outline: none;
+      resize: vertical;
+    }
+
+    input[type="text"]::placeholder,
+    textarea::placeholder {
+      color: var(--text-dim);
+      font-family: 'Sora', sans-serif;
+      font-size: 12px;
+    }
+
+    input[type="text"]:hover,
+    textarea:hover {
+      border-color: var(--border-hover);
+      background: var(--surface3);
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      background: var(--surface3);
+    }
+
+    button:disabled {
+      cursor: not-allowed !important;
+      opacity: 0.6;
+    }
+
+    textarea {
+      min-height: 100px;
+    }
+
+    textarea#data {
+      min-height: 120px;
+      font-size: 12px;
+    }
+
+    .sidebar-footer {
+      padding: 16px 24px 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .run-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Sora', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 2px 12px rgba(79, 142, 247, 0.35);
+    }
+
+    .run-btn:hover {
+      background: #6ba0f9;
+      box-shadow: 0 4px 20px rgba(79, 142, 247, 0.5);
+    }
+
+    .run-btn:active {
+      transform: scale(0.98);
+    }
+
+    .run-btn:disabled {
+      background: var(--surface3);
+      color: var(--text-dim);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .run-btn .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      display: none;
+    }
+
+    .run-btn.loading .spinner {
+      display: block;
+    }
+
+    .run-btn.loading .run-label {
+      opacity: 0.75;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Results Panel ── */
+    .results-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .results-header {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+    }
+
+    .results-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .results-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .stats-chips {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid transparent;
+    }
+
+    .chip.total {
+      background: var(--surface3);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .chip.pass {
+      background: var(--green-dim);
+      color: var(--green);
+      border-color: rgba(62, 207, 142, 0.2);
+    }
+
+    .chip.fail {
+      background: var(--red-dim);
+      color: var(--red);
+      border-color: rgba(247, 96, 79, 0.2);
+    }
+
+    .results-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── Empty State ── */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: var(--text-dim);
+      padding: 60px 20px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-icon svg {
+      width: 22px;
+      height: 22px;
+      opacity: 0.4;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      max-width: 240px;
+      line-height: 1.6;
+    }
+
+    /* ── Table ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      margin-bottom: 8px;
+    }
+
+    .table-card-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .table-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .row-count {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      padding: 12px 18px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th:last-child {
+      text-align: center;
+      min-width: 100px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+      animation: rowIn 0.25s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes rowIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface2);
+    }
+
+    tbody td {
+      padding: 11px 16px;
+      color: var(--text);
+      vertical-align: middle;
+      font-family: 'DM Mono', monospace;
+      font-size: 11.5px;
+      word-break: break-word;
+    }
+
+    tbody td:first-child,
+    tbody td.status-col {
+      white-space: nowrap;
+    }
+
+    tbody td.name-col {
+      color: var(--text);
+      font-family: 'Sora', sans-serif;
+      font-size: 12.5px;
+      max-width: 220px;
+    }
+
+    tbody td.val-col {
+      color: var(--text-muted);
+      min-width: 180px;
+      max-width: 350px;
+    }
+
+    tbody td.status-col {
+      text-align: center;
+      width: 100px;
+    }
+
+    .type-tag {
+      display: inline-block;
+      font-family: 'Sora', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--surface3);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      min-width: 90px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .type-tag.functional {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: rgba(79, 142, 247, 0.2);
+    }
+
+    .type-tag.security {
+      background: var(--red-dim);
+      color: var(--red);
+      border-color: rgba(247, 96, 79, 0.2);
+    }
+
+    .type-tag.performance {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border-color: rgba(245, 166, 35, 0.2);
+    }
+
+    .type-tag.integration {
+      background: var(--green-dim);
+      color: var(--green);
+      border-color: rgba(62, 207, 142, 0.2);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: 'Sora', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      min-width: 80px;
+      white-space: nowrap;
+    }
+
+    .status-pill.pass {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .status-pill.fail {
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Summary ── */
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .summary-icon {
+      width: 22px;
+      height: 22px;
+      background: var(--accent-dim);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .summary-icon svg {
+      width: 11px;
+      height: 11px;
+      color: var(--accent);
+    }
+
+    .summary-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .summary-body {
+      padding: 18px;
+    }
+
+    .summary-body pre {
+      font-family: 'DM Mono', monospace;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      line-height: 1.75;
+    }
+
+    /* ── Score Meter ── */
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .score-card-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-dim);
+    }
+
+    .score-card-value {
+      font-size: 24px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+    }
+
+    .score-card-value.total {
+      color: var(--text);
+    }
+
+    .score-card-value.pass {
+      color: var(--green);
+    }
+
+    .score-card-value.fail {
+      color: var(--red);
+    }
+
+    .progress-bar-wrap {
+      height: 3px;
+      background: var(--surface3);
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .progress-bar.pass {
+      background: var(--green);
+    }
+
+    .progress-bar.fail {
+      background: var(--red);
+    }
+
+    /* ── Error toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      display: none;
+      z-index: 999;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.25s ease;
+    }
+
+    .toast.success {
+      background: var(--green-dim);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: var(--green);
+    }
+
+    .toast.error {
+      background: var(--red-dim);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: var(--red);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--surface3);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-hover);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .score-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    /* ── Skeleton Loader ── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface2) 25%, var(--surface3) 50%, var(--surface2) 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.5s infinite;
+      border-radius: 4px;
+    }
+
+    .skeleton-text {
+      height: 12px;
+      margin-bottom: 8px;
+      width: 80%;
+    }
+
+    .skeleton-text.short {
+      width: 40%;
+    }
+
+    @keyframes skeleton-loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .summary-skeleton {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .summary-skeleton .line {
+      height: 10px;
+      background: var(--surface3);
+      border-radius: 4px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.4; }
+      50% { opacity: 0.8; }
+      100% { opacity: 0.4; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="layout">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="logo-mark">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M2 4h12M2 8h8M2 12h5" stroke-linecap="round" />
+            <circle cx="13" cy="11" r="2.2" />
+            <path d="M14.6 12.6l1.2 1.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <span class="app-name">AI Testing Tool</span>
+        <span class="app-version">v1.0</span>
+      </div>
+      <div class="topbar-right">
+        <button id="stopBtn"
+          style="display: none; margin-right: 12px; background-color: #ef4444; color: white; padding: 6px; border-radius: 6px; border: none; cursor: pointer; align-items: center; justify-content: center;"
+          title="Stop Run" onclick="stopRun()" onmouseover="this.style.backgroundColor='#dc2626'"
+          onmouseout="this.style.backgroundColor='#ef4444'">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2" ry="2" />
+          </svg>
+        </button>
+        <span class="topbar-badge" id="statusBadge">Ready</span>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <div class="main">
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <p class="section-label">Configuration</p>
+          <h2>Test Setup</h2>
+        </div>
+
+        <div class="sidebar-body">
+          <div class="field">
+            <label>
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="6" cy="6" r="4.5" />
+                <path d="M6 3.5v2.5l1.5 1.5" stroke-linecap="round" />
+              </svg>
+              Endpoint URL
+            </label>
+            <input type="text" id="url" value="http://localhost:8079/web/login"
+              class="w-full bg-dark-eval border border-dark-border rounded-lg px-4 py-3 text-gray-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+              placeholder="https://api.example.com/endpoint" />
+            <p class="field-hint">The target API endpoint to test against</p>
+          </div>
+
+          <div class="field">
+            <label>
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2 3h8M2 6h6M2 9h4" stroke-linecap="round" />
+              </svg>
+              Test Scenario
+            </label>
+            <textarea id="scenario" rows="4"
+              class="w-full bg-dark-eval border border-dark-border rounded-lg px-4 py-3 text-gray-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors resize-y"
+              placeholder="Describe what this test should verify. E.g., Ensure the login endpoint returns 200 for valid credentials and 401 for invalid ones.">test login functionality</textarea>
+            <p class="field-hint">Natural language description of the test goal</p>
+          </div>
+
+          <div class="field">
+            <label>
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2 3h8M2 6h6M2 9h4" stroke-linecap="round" />
+                <path d="M8 8l2 2m0-2l-2 2" stroke-linecap="round" />
+              </svg>
+              Additional Instructions (Optional)
+            </label>
+            <textarea id="instructions" rows="2"
+              class="w-full bg-dark-eval border border-dark-border rounded-lg px-4 py-3 text-gray-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors resize-y"
+              placeholder="Any specific guidance for the AI? E.g., 'Focus on edge cases', 'Use specific user roles'"></textarea>
+            <p class="field-hint">Strengthen prompt with context</p>
+          </div>
+
+          <div class="field">
+            <label>
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="1.5" y="1.5" width="9" height="9" rx="2" />
+                <path d="M4 5l1.5 1.5L8 4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Test Data (JSON)
+            </label>
+            <textarea id="data" rows="6"
+              class="w-full bg-dark-eval border border-dark-border rounded-lg px-4 py-3 text-gray-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors font-mono text-sm resize-y"
+              placeholder='{ "username": "test@example.com", "password": "secret" }'>{
+  "email": "admin",
+  "password": "admin"
+}</textarea>
+            <p class="field-hint">Payload or parameters to include in the test</p>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%;">
+            <button id="planBtn" onclick="generatePlan()" 
+              style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+              Plan
+            </button>
+            <button id="runBtn" onclick="run()" 
+              style="background: var(--accent); border: none; color: white; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              Run All
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Results -->
+      <section class="results-panel">
+        <div class="results-header">
+          <div class="results-header-left">
+            <h2>Test Report</h2>
+            <div class="stats-chips" id="statsChips" style="display:none;">
+              <span class="chip total" id="chipTotal">0 total</span>
+              <span class="chip pass" id="chipPass">0 passed</span>
+              <span class="chip fail" id="chipFail">0 failed</span>
+            </div>
+          </div>
+          <div class="results-header-tabs" id="tabsContainer" style="display:flex; gap: 16px;">
+            <button id="tabDashboard" onclick="switchTab('dashboard')" style="background: none; border: none; border-bottom: 2px solid var(--accent); color: var(--text); padding: 4px 8px; font-size: 13px; font-weight: 600; cursor: pointer;">Dashboard</button>
+            <button id="tabTestCases" onclick="switchTab('testcases')"
+              style="background: none; border: none; border-bottom: 2px solid var(--accent); color: var(--text); padding: 4px 8px; font-size: 13px; font-weight: 600; cursor: pointer;">Test Cases</button>
+            <button id="tabLogs" onclick="switchTab('logs')"
+              style="background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 4px 8px; font-size: 13px; font-weight: 600; cursor: pointer;">Logs</button>
+            <button id="tabResult" onclick="switchTab('result')"
+              style="background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 4px 8px; font-size: 13px; font-weight: 600; cursor: pointer;">Result</button>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState" style="display:none;">
+          <div class="empty-icon">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="2" y="2" width="18" height="18" rx="4" />
+              <path d="M6 11h10M6 7h7M6 15h5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <p>Configure a scenario and click <strong>Run Tests</strong> to see your results here.</p>
+        </div>
+
+        
+        
+        <!-- Dashboard Container -->
+        <div id="dashboardContainer" style="display:flex; flex: 1; flex-direction: column; padding: 24px 28px; overflow-y: auto;">
+          <h3>Overall Test Statistics</h3>
+          <div style="display: flex; gap: 16px; margin-top: 16px;">
+            <div style="flex:1; background: var(--surface2); padding: 16px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: var(--accent);" id="dashTotalRuns">0</div>
+              <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">Total Runs</div>
+            </div>
+            <div style="flex:1; background: var(--surface2); padding: 16px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: var(--green);" id="dashTotalPassed">0</div>
+              <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">Passed Tests</div>
+            </div>
+            <div style="flex:1; background: var(--surface2); padding: 16px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: var(--red);" id="dashTotalFailed">0</div>
+              <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">Failed Tests</div>
+            </div>
+            <div style="flex:1; background: var(--surface2); padding: 16px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: var(--amber);" id="dashUniqueUrls">0</div>
+              <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">URLs Tested</div>
+            </div>
+            <div style="flex:1; background: var(--surface2); padding: 16px; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+              <div style="font-size: 24px; font-weight: bold; color: var(--accent);" id="dashCachedSelectors">0</div>
+              <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">Cached AI Selectors</div>
+            </div>
+          </div>
+          <h3 style="margin-top: 32px;">Complete Test Run History</h3>
+          <div style="margin-top: 16px; background: var(--surface2); border-radius: 8px; border: 1px solid var(--border); overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+              <thead>
+                <tr style="background: var(--surface3); border-bottom: 1px solid var(--border);">
+                  <th style="padding: 12px 16px; font-weight: 600; color: var(--text-dim);">Date</th>
+                  <th style="padding: 12px 16px; font-weight: 600; color: var(--text-dim);">URL</th>
+                  <th style="padding: 12px 16px; font-weight: 600; color: var(--text-dim);">Status</th>
+                  <th style="padding: 12px 16px; font-weight: 600; color: var(--text-dim);">Pass/Fail</th>
+                </tr>
+              </thead>
+              <tbody id="dashRecentRunsBody">
+                <!-- Rows will be injected here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Regression Container -->
+        <div id="regressionContainer" style="display:none; flex: 1; flex-direction: column; padding: 24px 28px; overflow-y: auto;">
+          <h3>Saved Regression Scenarios</h3>
+          <div id="regressionList" style="margin-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+            Loading scenarios...
+          </div>
+        </div>
+<!-- Test Cases body (hidden until run) -->
+        <div id="testCasesContainer"
+          style="display:none; flex: 1; flex-direction: column; padding: 24px 28px; overflow-y: auto;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+            <div
+              style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim);">
+              Generated Scenarios</div>
+            <div style="display: flex; gap: 8px;">
+              <button onclick="copyTestCases()" title="Copy Test Cases" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: var(--surface3); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+              <button onclick="downloadTestCases()" title="Download Test Cases" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: var(--surface3); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                <th style="width: 15%; text-align: left;">TYPE</th>
+                <th style="width: 30%; text-align: left;">TEST CASE</th>
+                <th style="width: 35%; text-align: left;">EXPECTED</th>
+                <th style="width: 10%; text-align: center;">STATUS</th>
+                <th style="width: 10%; text-align: center;">ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="testCasesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Console (hidden until run) -->
+        <div id="liveConsoleContainer"
+          style="display:none; flex: 1; flex-direction: column; padding: 24px 28px; overflow-y: auto;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+            <div
+              style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim);">
+              Live Execution Logs</div>
+            <button onclick="copyLogs()" title="Copy Logs" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: var(--surface3); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+          <pre id="liveConsole"
+            style="flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text); overflow-y: auto; white-space: pre-wrap; line-height: 1.5;"></pre>
+        </div>
+
+        <!-- Results body (hidden until run) -->
+        <div class="results-body" id="resultsBody" style="display:none;">
+
+          <!-- Score row -->
+          <div class="score-row" id="scoreRow">
+            <div class="score-card">
+              <span class="score-card-label">Total Tests</span>
+              <span class="score-card-value total" id="scoreTotal">0</span>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar pass" id="barTotal" style="width:100%;"></div>
+              </div>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Passed</span>
+              <span class="score-card-value pass" id="scorePass">0</span>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar pass" id="barPass" style="width:0%;"></div>
+              </div>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Failed</span>
+              <span class="score-card-value fail" id="scoreFail">0</span>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar fail" id="barFail" style="width:0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="table-card" id="reportContent">
+            <div class="table-card-header">
+              <span class="table-card-title">Test Cases</span>
+              <div style="display: flex; gap: 12px; align-items: center;">
+                <span class="row-count" id="rowCount">0 rows</span>
+                <div style="display: flex; gap: 8px;">
+                  <button id="btnGenerateSummaryHeader" onclick="generateSummary()"
+                    style="display:none; font-size: 11px; font-weight: 600; padding: 0 12px; height: 28px; background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-glow); border-radius: 6px; cursor: pointer; transition: all 0.2s; align-items: center;">
+                    AI Summary
+                  </button>
+                  <button onclick="downloadPDF()" title="Download PDF Report"
+                    style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: var(--surface3); color: var(--accent); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                      <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Test Case</th>
+                    <th>Expected</th>
+                    <th>Actual</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="summary-card">
+            <div class="summary-header">
+              <div class="summary-icon">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M6 2v4l3 2" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="6" cy="6" r="4.5" />
+                </svg>
+              </div>
+              <span class="summary-title">AI Summary</span>
+            </div>
+            <div class="summary-body">
+              <div id="summarySkeleton" class="summary-skeleton">
+                <div class="line" style="width: 100%;"></div>
+                <div class="line" style="width: 90%;"></div>
+                <div class="line" style="width: 95%;"></div>
+                <div class="line" style="width: 40%;"></div>
+              </div>
+              <pre id="summary">No summary yet.</pre>
+            </div>
+          </div>
+        </div>
+
+
+      </section>
+    </div>
+  </div>
+
+    </div>
+  </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg, type = 'error') {
+      const t = document.getElementById('toast');
+      t.className = 'toast ' + type;
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 4000);
+    }
+
+    let lastTestResult = null;
+    let abortController = null;
+    let ws = null;
+
+    function initWebSocket() {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      ws = new WebSocket('ws://' + window.location.host);
+      ws.onmessage = (event) => {
+        try {
+          const consoleEl = document.getElementById('liveConsole');
+          if (!consoleEl) return;
+
+          let data;
+          try {
+            data = JSON.parse(event.data);
+          } catch (e) {
+            // Not JSON, treat as raw log
+            consoleEl.textContent += event.data + '\n';
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+            return;
+          }
+
+          if (data.event === 'test-complete') {
+            appendIncrementalResult(data.result);
+          } else if (data.event === 'scenarios-generated') {
+            populateTestCasesTable(data.testCases, false); // Hide actions in Run All mode
+          } else if (data.event === 'test-start') {
+            updateTestCaseStatusIcon({ name: data.name, status: 'RUNNING' });
+          } else {
+            // If it's valid JSON but not our specific event, just stringify it
+            consoleEl.textContent += JSON.stringify(data, null, 2) + '\n';
+          }
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+        } catch (error) {
+          console.error("🔥 WebSocket Message Handler Error:", error);
+        }
+      };
+    }
+
+    function showSkeletonLoader() {
+      const tbody = document.getElementById('testCasesTableBody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const row = document.createElement('tr');
+        row.className = 'skeleton-row';
+        row.innerHTML = `
+          <td><div class="skeleton" style="width: 60px; height: 18px; border-radius: 5px;"></div></td>
+          <td class="name-col">
+            <div class="skeleton skeleton-text"></div>
+            <div class="skeleton skeleton-text short"></div>
+          </td>
+          <td class="val-col"><div class="skeleton skeleton-text"></div></td>
+          <td><div class="skeleton" style="width: 20px; height: 20px; margin: 0 auto; border-radius: 50%;"></div></td>
+          <td style="text-align: center;"><div class="skeleton" style="width: 28px; height: 28px; margin: 0 auto; border-radius: 6px;"></div></td>
+        `;
+        tbody.appendChild(row);
+      }
+    }
+
+    function populateTestCasesTable(testCases, showActions = true) {
+      console.log("📋 Populating test cases table...", testCases);
+      if (!testCases || !testCases.length) return;
+
+      const tbody = document.getElementById('testCasesTableBody');
+      tbody.innerHTML = '';
+      
+      // Store testCases globally
+      if (!lastTestResult) lastTestResult = {};
+      lastTestResult.testCases = testCases;
+
+      // Hide Action header if showActions is false
+      const actionHeader = document.querySelector('#testCasesContainer th:last-child');
+      if (actionHeader) {
+        actionHeader.style.display = showActions ? 'table-cell' : 'none';
+      }
+
+      testCases.forEach((tc, index) => {
+        const row = document.createElement('tr');
+        row.setAttribute('data-index', index);
+        const typeClass = getTypeClass(tc.type);
+        
+        row.innerHTML = `
+          <td><span class="type-tag ${typeClass}">${tc.type || '—'}</span></td>
+          <td class="name-col">
+            <div style="font-weight: 600; color: var(--text);">${escHtml(tc.name)}</div>
+            <div class="steps-list" style="margin-top: 6px; border-left: 1px solid var(--border); padding-left: 10px;">
+              ${tc.steps.map(s => `
+                <div style="font-size: 11px; margin-top: 5px; color: #abb2bf; display: flex; align-items: flex-start; gap: 7px; line-height: 1.4;">
+                  <span style="color: var(--accent); margin-top: 6px; font-size: 7px;">●</span>
+                  <span>${escHtml(s)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </td>
+          <td class="val-col" title="${escHtml(tc.expected)}">${escHtml(tc.expected)}</td>
+          <td style="text-align: center;">
+            <div id="status-${index}" style="font-size: 20px; font-weight: bold; min-height: 24px; display: flex; align-items: center; justify-content: center;"></div>
+          </td>
+          <td style="text-align: center; display: ${showActions ? 'table-cell' : 'none'};">
+            <button onclick="rerunTestCase(${index})" class="rerun-btn" id="rerun-btn-${index}" title="Run This Test"
+              style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: white; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; margin: 0 auto;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+      
+      if (window.incrementalResultsBuffer) {
+        window.incrementalResultsBuffer.forEach(r => updateTestCaseStatusIcon(r));
+        delete window.incrementalResultsBuffer;
+      }
+
+      switchTab('testcases');
+    }
+
+    async function rerunTestCase(index) {
+      const btn = document.getElementById(`rerun-btn-${index}`);
+      const statusContainer = document.getElementById(`status-${index}`);
+      const testCase = lastTestResult.testCases[index];
+      
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'not-allowed';
+      
+      statusContainer.style.display = 'block';
+      statusContainer.innerHTML = `
+        <div class="spinner-small"></div>
+      `;
+
+      try {
+        const res = await fetch('/run-single', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: document.getElementById('url').value,
+            testCase: testCase,
+            data: document.getElementById('data').value
+          })
+        });
+        
+        const result = await res.json();
+        
+        // Update Test Cases Tab status
+        updateTestCaseStatusIcon(result);
+        
+        // Result tab will be updated via WebSocket or by calling appendIncrementalResult manually
+        // Since /run-single also calls execute which broadcasts, it should update automatically.
+        // But let's make sure it updates the correct row.
+        appendIncrementalResult(result);
+        
+      } catch (e) {
+        showToast('Rerun failed: ' + e.message);
+        // We don't have a result object here, but we can find the index
+        const statusContainer = document.getElementById(`status-${index}`);
+        statusContainer.innerHTML = `<span style="color: var(--red); font-size: 16px; font-weight: bold;">✕</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
+        btn.title = 'Retry Test Case';
+        if (testCases.length > 0) {
+        document.getElementById('btnGenerateSummaryHeader').style.display = 'flex';
+      }
+    }
+    }
+
+    function updateTestCaseStatusIcon(result) {
+      if (!lastTestResult || !lastTestResult.testCases) {
+        if (!window.incrementalResultsBuffer) window.incrementalResultsBuffer = [];
+        window.incrementalResultsBuffer.push(result);
+        return;
+      }
+      
+      const index = lastTestResult.testCases.findIndex(tc => {
+        const n1 = (tc.name || '').trim().toLowerCase();
+        const n2 = (result.name || '').trim().toLowerCase();
+        return n1 === n2 || n1.includes(n2) || n2.includes(n1);
+      });
+
+      if (index !== -1) {
+        const statusContainer = document.getElementById(`status-${index}`);
+        if (statusContainer) {
+          if (result.status === 'RUNNING') {
+            statusContainer.innerHTML = `<div class="spinner-small"></div>`;
+          } else if (result.status === 'PASS') {
+            statusContainer.innerHTML = `<span style="color: var(--green);">✓</span>`;
+          } else {
+            statusContainer.innerHTML = `<span style="color: var(--red);">✕</span>`;
+          }
+        }
+      }
+    }
+
+    function copyTestCases() {
+      if (!lastTestResult || !lastTestResult.testCases) return;
+      navigator.clipboard.writeText(JSON.stringify(lastTestResult.testCases, null, 2));
+      showToast('Test cases copied to clipboard!', 'success');
+    }
+
+    function downloadTestCases() {
+      if (!lastTestResult || !lastTestResult.testCases) return;
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lastTestResult.testCases, null, 2));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href",     dataStr);
+      downloadAnchorNode.setAttribute("download", `test_cases_${new Date().getTime()}.json`);
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
+    }
+
+    function appendIncrementalResult(result) {
+      const tableBody = document.getElementById('tableBody');
+      if (document.getElementById('emptyState').style.display !== 'none') {
+        document.getElementById('emptyState').style.display = 'none';
+      }
+
+      // Ensure we are tracking stats
+      if (!window.incrementalStats) {
+        window.incrementalStats = { total: 0, pass: 0, fail: 0 };
+      }
+      if (!window.allIncrementalResults) {
+        window.allIncrementalResults = [];
+      }
+
+      // Try to find existing row for this test (to handle reruns)
+      // We use a combination of name and index if possible, or just name
+      let row = Array.from(tableBody.rows).find(r => 
+        r.getAttribute('data-test-name') === result.name && 
+        r.getAttribute('data-test-type') === result.type
+      );
+      const isUpdate = !!row;
+
+      if (!isUpdate) {
+        window.incrementalStats.total++;
+        if (result.status === 'PASS') window.incrementalStats.pass++;
+        else window.incrementalStats.fail++;
+        
+        row = document.createElement('tr');
+        row.setAttribute('data-test-name', result.name);
+        row.setAttribute('data-test-type', result.type);
+        tableBody.appendChild(row);
+      } else {
+        // If it's an update, we need to adjust stats if status changed
+        const oldStatus = row.querySelector('.status-pill').textContent.trim();
+        if (oldStatus !== result.status) {
+          if (result.status === 'PASS') {
+            window.incrementalStats.pass++;
+            window.incrementalStats.fail--;
+          } else {
+            window.incrementalStats.pass--;
+            window.incrementalStats.fail++;
+          }
+        }
+        row.innerHTML = ''; // Clear for redraw
+      }
+
+      // 🔹 Update status icon in Test Cases tab
+      updateTestCaseStatusIcon(result);
+
+
+
+      const isPass = result.status === 'PASS';
+      const typeClass = getTypeClass(result.type);
+
+      const stepsHtml = (result.stepsExecuted || []).map(s => `
+      <div style="font-size: 11px; margin-top: 6px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.4;">
+        <span style="color: ${s.status === 'PASS' ? 'var(--green)' : 'var(--red)'}; margin-top: 4px; font-size: 8px;">●</span>
+        <div style="flex: 1;">
+          <span style="color: #abb2bf;">${escHtml(s.step)}</span>
+          <div style="margin-top: 4px;">
+            <code style="font-size: 9px; background: var(--surface3); padding: 1px 6px; border-radius: 4px; color: var(--accent); border: 1px solid var(--border); opacity: 0.9;">${escHtml(s.selector)}</code>
+            ${s.healed ? '<span style="font-size: 9px; color: var(--amber); font-weight: 700; margin-left: 6px;">(Healed)</span>' : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+      row.innerHTML = `
+      <td><span class="type-tag ${typeClass}">${result.type || '—'}</span></td>
+      <td class="name-col">
+        <div style="font-weight: 600; color: var(--text);">${escHtml(result.name)}</div>
+        <div class="steps-list" style="margin-top: 8px; border-left: 1px solid var(--border); padding-left: 12px;">
+          ${stepsHtml}
+        </div>
+      </td>
+      <td class="val-col"  title="${escHtml(result.expected)}">${escHtml(result.expected)}</td>
+      <td class="val-col"  title="${escHtml(result.actual)}">${escHtml(result.actual)}</td>
+      <td class="status-col">
+        <span class="status-pill ${isPass ? 'pass' : 'fail'}">
+          <span class="status-dot"></span>
+          ${result.status}
+        </span>
+      </td>
+    `;
+
+      // Update UI Stats
+      document.getElementById('scoreTotal').textContent = window.incrementalStats.total;
+      document.getElementById('scorePass').textContent = window.incrementalStats.pass;
+      document.getElementById('scoreFail').textContent = window.incrementalStats.fail;
+      document.getElementById('rowCount').textContent = window.incrementalStats.total + ' rows';
+
+      document.getElementById('statsChips').style.display = 'flex';
+      document.getElementById('chipTotal').textContent = window.incrementalStats.total + ' total';
+      document.getElementById('chipPass').textContent = window.incrementalStats.pass + ' passed';
+      document.getElementById('chipFail').textContent = window.incrementalStats.fail + ' failed';
+      document.getElementById('btnGenerateSummaryHeader').style.display = 'flex';
+
+      // Store in all results
+      const existingIdx = window.allIncrementalResults.findIndex(r => r.name === result.name && r.type === result.type);
+      if (existingIdx !== -1) {
+        window.allIncrementalResults[existingIdx] = result;
+      } else {
+        window.allIncrementalResults.push(result);
+      }
+    }
+
+    function copyLogs() {
+      const logs = document.getElementById('liveConsole').textContent;
+      navigator.clipboard.writeText(logs);
+      showToast('Logs copied to clipboard!', 'success');
+    }
+
+    function downloadPDF(sourceId = 'tableBody') {
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        const urlEl = document.getElementById('url');
+        const scenarioEl = document.getElementById('scenario');
+        const url = urlEl ? urlEl.value : 'N/A';
+        const scenario = scenarioEl ? scenarioEl.value : 'N/A';
+        
+        // Stats
+        const total = window.incrementalStats ? window.incrementalStats.total : 0;
+        const pass = window.incrementalStats ? window.incrementalStats.pass : 0;
+        const fail = window.incrementalStats ? window.incrementalStats.fail : 0;
+
+        // 1. Header & Title
+        doc.setFillColor(15, 23, 42); // Navy background
+        doc.rect(0, 0, 210, 40, 'F');
+        
+        doc.setFontSize(24);
+        doc.setTextColor(255, 255, 255);
+        doc.text('TEST EXECUTION REPORT', 14, 25);
+        
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`DATE: ${new Date().toLocaleString().toUpperCase()}`, 14, 33);
+        doc.text(`TARGET: ${url}`, 14, 37);
+
+        // 2. Summary Boxes
+        // Pass box
+        doc.setDrawColor(22, 163, 74);
+        doc.setFillColor(240, 253, 244);
+        doc.rect(14, 50, 58, 20, 'FD');
+        doc.setTextColor(22, 163, 74);
+        doc.setFontSize(8);
+        doc.text('PASSED', 18, 56);
+        doc.setFontSize(14);
+        doc.text(pass.toString(), 18, 64);
+
+        // Fail box
+        doc.setDrawColor(220, 38, 38);
+        doc.setFillColor(254, 242, 242);
+        doc.rect(76, 50, 58, 20, 'FD');
+        doc.setTextColor(220, 38, 38);
+        doc.setFontSize(8);
+        doc.text('FAILED', 80, 56);
+        doc.setFontSize(14);
+        doc.text(fail.toString(), 80, 64);
+
+        // Total box
+        doc.setDrawColor(71, 85, 105);
+        doc.setFillColor(248, 250, 252);
+        doc.rect(138, 50, 58, 20, 'FD');
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(8);
+        doc.text('TOTAL TESTS', 142, 56);
+        doc.setFontSize(14);
+        doc.text(total.toString(), 142, 64);
+        
+        // 3. Scenario Section
+        doc.setFontSize(9);
+        doc.setTextColor(100, 116, 139);
+        doc.text('TEST SCENARIO:', 14, 82);
+        doc.setFontSize(11);
+        doc.setTextColor(30, 41, 59);
+        const splitScenario = doc.splitTextToSize(scenario, 180);
+        doc.text(splitScenario, 14, 88);
+        
+        // 4. Table Data Extraction
+        const sourceTable = document.getElementById(sourceId);
+        if (!sourceTable || sourceTable.rows.length === 0) {
+          showToast('No data to export', 'error');
+          return;
+        }
+
+        const tableData = Array.from(sourceTable.rows).map(row => {
+          const nameCol = row.cells[1];
+          const caseNameDiv = nameCol.querySelector('div:first-child');
+          const caseName = caseNameDiv ? caseNameDiv.textContent : 'Test Case';
+          
+          // Get steps by cloning and cleaning
+          const tempDiv = document.createElement('div');
+          tempDiv.innerHTML = nameCol.innerHTML;
+          
+          // Remove the first div (the case name)
+          const firstDiv = tempDiv.querySelector('div:first-child');
+          if (firstDiv) firstDiv.remove();
+
+          // Replace the bullet character ● with a simple dash to avoid encoding issues
+          // and clean up the text to remove excessive newlines
+          let steps = tempDiv.innerText
+            .replace(/●/g, '•') 
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0)
+            .join('\n');
+
+          const expected = row.cells[2].textContent.trim();
+          const actual = row.cells[3] ? row.cells[3].textContent.trim() : '—';
+          
+          const statusPill = row.cells[row.cells.length - 1].querySelector('.status-pill');
+          const status = statusPill ? statusPill.textContent.trim() : row.cells[row.cells.length - 1].textContent.trim();
+
+          return [
+            { content: `${caseName}\n\n${steps}` },
+            expected,
+            actual,
+            status
+          ];
+        });
+
+        // 5. Generate Table
+        doc.autoTable({
+          startY: 105,
+          head: [['Test Case & Steps', 'Expected Result', 'Actual Result', 'Status']],
+          body: tableData,
+          theme: 'grid',
+          headStyles: { 
+            fillColor: [15, 23, 42], 
+            fontSize: 9, 
+            halign: 'left',
+            textColor: [255, 255, 255],
+            lineWidth: 0.1,
+            lineColor: [30, 41, 59]
+          },
+          styles: { 
+            fontSize: 8, 
+            cellPadding: 5, 
+            overflow: 'linebreak',
+            lineColor: [226, 232, 240],
+            lineWidth: 0.1
+          },
+          columnStyles: {
+            0: { cellWidth: 75 },
+            1: { cellWidth: 45 },
+            2: { cellWidth: 40 },
+            3: { cellWidth: 22, halign: 'center' }
+          },
+          didParseCell: function(data) {
+            if (data.section === 'body' && data.column.index === 3) {
+              const status = data.cell.raw;
+              if (status.toUpperCase().includes('PASS')) {
+                data.cell.styles.textColor = [21, 128, 61];
+                data.cell.styles.fontStyle = 'bold';
+              } else if (status.toUpperCase().includes('FAIL')) {
+                data.cell.styles.textColor = [185, 28, 28];
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
+          },
+          margin: { bottom: 20 }, // Space for footer
+          didDrawPage: function(data) {
+            // Footer
+            const pageSize = doc.internal.pageSize;
+            const pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+            
+            doc.setFontSize(8);
+            doc.setTextColor(148, 163, 184);
+            
+            // Left: Tool Name
+            doc.text('AI Testing Tool v1.0 • Professional Automated Reporting', 14, pageHeight - 10);
+            
+            // Right: Page Number
+            const str = "Page " + doc.internal.getNumberOfPages();
+            doc.text(str, pageSize.width - 25, pageHeight - 10);
+          }
+        });
+
+        doc.save(`TestReport_${new Date().getTime()}.pdf`);
+        showToast('PDF report downloaded', 'success');
+
+      } catch (e) {
+        console.error('PDF Error:', e);
+        showToast('Failed to generate PDF: ' + e.message, 'error');
+      }
+    }
+
+    // Helper to temporarily reveal a hidden element during PDF generation
+    function showElementTemporarily(el) {
+      if (!el) return null;
+      const originalDisplay = el.style.display;
+      if (originalDisplay === 'none' || getComputedStyle(el).display === 'none') {
+        el.style.display = 'flex';
+        return () => { el.style.display = originalDisplay; };
+      }
+      return null;
+    }
+
+    // Init WS on load
+    
+        async function fetchDashboard() {
+      try {
+        const res = await fetch('/api/dashboard');
+        const data = await res.json();
+        
+        document.getElementById('dashTotalRuns').textContent = data.stats.total_runs || 0;
+        document.getElementById('dashTotalPassed').textContent = data.stats.total_passed || 0;
+        document.getElementById('dashTotalFailed').textContent = data.stats.total_failed || 0;
+        document.getElementById('dashUniqueUrls').textContent = data.stats.unique_urls || 0;
+        document.getElementById('dashCachedSelectors').textContent = data.cachedSelectors || 0;
+
+        const tbody = document.getElementById('dashRecentRunsBody');
+        if (data.recentRuns && data.recentRuns.length > 0) {
+          tbody.innerHTML = data.recentRuns.map(r => `
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 12px 16px; font-size: 13px; color: var(--text-dim);">${new Date(r.created_at).toLocaleString()}</td>
+              <td style="padding: 12px 16px; font-size: 13px;">${escHtml(r.url)}</td>
+              <td style="padding: 12px 16px;">
+                <span style="padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; 
+                  background: ${r.status === 'PASS' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; 
+                  color: ${r.status === 'PASS' ? 'var(--green)' : 'var(--red)'};">
+                  ${r.status}
+                </span>
+              </td>
+              <td style="padding: 12px 16px; font-size: 13px;">
+                <span style="color: var(--green); margin-right: 8px;">${r.passed_tests}</span> / <span style="color: var(--red);">${r.failed_tests}</span>
+              </td>
+            </tr>
+          `).join('');
+        } else {
+          tbody.innerHTML = '<tr><td colspan="4" style="padding: 16px; text-align: center; color: var(--text-dim);">No testing history found.</td></tr>';
+        }
+      } catch (err) {
+        console.error("Dashboard fetch error", err);
+      }
+    }
+
+    
+    function toggleAccordion(id) {
+      const el = document.getElementById(id);
+      if (el.style.display === 'none') {
+        el.style.display = 'flex';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    async function fetchRegression() {
+      try {
+        const res = await fetch('/api/regression/scenarios');
+        const data = await res.json();
+        const list = document.getElementById('regressionList');
+        if (data.length === 0) {
+          list.innerHTML = '<div style="color: var(--text-dim);">No saved scenarios found. Run tests to save them.</div>';
+          return;
+        }
+
+        // Group by URL
+        const grouped = data.reduce((acc, s) => {
+          const u = s.url || 'Unknown URL';
+          if (!acc[u]) acc[u] = [];
+          acc[u].push(s);
+          return acc;
+        }, {});
+
+        let htmlOut = '';
+        let urlIdx = 0;
+        for (const [url, scenarios] of Object.entries(grouped)) {
+          urlIdx++;
+          const accId = 'acc_url_' + urlIdx;
+          
+          htmlOut += `
+            <div style="background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; overflow: hidden;">
+              <div onclick="toggleAccordion('${accId}')" style="padding: 16px; cursor: pointer; background: var(--surface3); font-weight: 600; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <svg style="margin-right: 8px; vertical-align: middle;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                  ${escHtml(url)}
+                </div>
+                <span style="font-size: 12px; color: var(--text-dim); background: var(--background); padding: 2px 8px; border-radius: 12px;">${scenarios.length} Scenarios</span>
+              </div>
+              <div id="${accId}" style="display: none; flex-direction: column; padding: 16px; gap: 16px;">
+          `;
+
+          for (const s of scenarios) {
+            let tcHtml = '';
+            if (s.test_cases) {
+              try {
+                const cases = typeof s.test_cases === 'string' ? JSON.parse(s.test_cases) : s.test_cases;
+                tcHtml = '<div style="margin-top: 12px; font-size: 12px;">';
+                cases.forEach((tc, i) => {
+                  tcHtml += `
+                    <div style="margin-bottom: 8px; padding-left: 12px; border-left: 2px solid ${tc.type === 'positive' ? 'var(--green)' : tc.type === 'negative' ? 'var(--red)' : 'var(--amber)'};">
+                      <strong>${tc.name} (${tc.type})</strong><br/>
+                      <span style="color: var(--text-dim);">${tc.expected}</span>
+                    </div>
+                  `;
+                });
+                tcHtml += '</div>';
+              } catch(e) {}
+            }
+
+            htmlOut += `
+              <div style="background: var(--background); padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div style="flex: 1;">
+                    <div style="font-weight: 600; color: var(--accent); margin-bottom: 4px;">${escHtml(s.name)}</div>
+                    <div style="font-size: 12px; color: var(--text-dim); margin-bottom: 8px;">${new Date(s.created_at).toLocaleString()}</div>
+                    <div style="font-size: 13px; line-height: 1.5;">${escHtml(s.scenario_text)}</div>
+                    ${tcHtml}
+                  </div>
+                  <button onclick="rerunScenario(decodeURIComponent('${encodeURIComponent(s.scenario_text)}'), decodeURIComponent('${encodeURIComponent(s.url || '')}'))" 
+                    style="margin-left: 16px; background: var(--accent); border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; white-space: nowrap;">
+                    Run Scenario
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          htmlOut += `</div></div>`;
+        }
+
+        list.innerHTML = htmlOut;
+      } catch (err) {
+        console.error("Regression fetch error", err);
+      }
+    }
+    
+    function rerunScenario(scenarioText, url) {
+      if (url) document.getElementById('url').value = url;
+      document.getElementById('scenario').value = scenarioText;
+      switchTab('testcases');
+      document.getElementById('planBtn').click(); // Auto-plan
+    }
+
+    // Init WS on load and fetch dashboard
+    window.addEventListener('load', () => {
+      initWebSocket();
+      fetchDashboard();
+    });
+
+
+    function getTypeClass(type) {
+      if (!type) return '';
+      const t = type.toLowerCase();
+      if (t.includes('func')) return 'functional';
+      if (t.includes('sec')) return 'security';
+      if (t.includes('perf')) return 'performance';
+      if (t.includes('integ')) return 'integration';
+      return '';
+    }
+
+        function switchTab(tab) {
+      const tabs = ['tabDashboard', 'tabTestCases', 'tabLogs', 'tabResult', 'tabRegression'];
+      const containers = ['dashboardContainer', 'testCasesContainer', 'liveConsoleContainer', 'resultsBody', 'regressionContainer'];
+
+      tabs.forEach(t => {
+        const el = document.getElementById(t);
+        if (el) {
+          el.style.color = 'var(--text-dim)';
+          el.style.borderBottomColor = 'transparent';
+        }
+      });
+      containers.forEach(c => {
+        const el = document.getElementById(c);
+        if (el) el.style.display = 'none';
+      });
+
+      const activeTab = document.getElementById(tab === 'testcases' ? 'tabTestCases' : tab === 'logs' ? 'tabLogs' : tab === 'result' ? 'tabResult' : tab === 'regression' ? 'tabRegression' : 'tabDashboard');
+      const activeContainer = document.getElementById(tab === 'testcases' ? 'testCasesContainer' : tab === 'logs' ? 'liveConsoleContainer' : tab === 'result' ? 'resultsBody' : tab === 'regression' ? 'regressionContainer' : 'dashboardContainer');
+
+      if (activeTab) {
+        activeTab.style.color = 'var(--text)';
+        activeTab.style.borderBottomColor = 'var(--accent)';
+      }
+      if (activeContainer) {
+        activeContainer.style.display = 'flex';
+      }
+
+      if (tab === 'dashboard') fetchDashboard();
+      if (tab === 'regression') fetchRegression();
+    }
+
+    function setRunningState(isRunning, type = 'Running') {
+      const runBtn = document.getElementById('runBtn');
+      const planBtn = document.getElementById('planBtn');
+      const badge = document.getElementById('statusBadge');
+      const stopBtn = document.getElementById('stopBtn');
+
+      if (isRunning) {
+        runBtn.disabled = true;
+        planBtn.disabled = true;
+        runBtn.style.opacity = '0.5';
+        planBtn.style.opacity = '0.5';
+        stopBtn.style.display = 'flex';
+        badge.textContent = type + '...';
+        badge.style.color = 'var(--amber)';
+        badge.style.borderColor = 'var(--amber-dim)';
+        badge.style.background = 'rgba(245, 158, 11, 0.1)';
+        document.body.classList.add('is-running');
+      } else {
+        runBtn.disabled = false;
+        planBtn.disabled = false;
+        runBtn.style.opacity = '1';
+        planBtn.style.opacity = '1';
+        stopBtn.style.display = 'none';
+        badge.textContent = 'Ready';
+        badge.style.color = 'var(--text-muted)';
+        badge.style.borderColor = 'var(--border)';
+        badge.style.background = 'var(--surface2)';
+        document.body.classList.remove('is-running');
+      }
+    }
+
+    async function generatePlan() {
+      const scenario = document.getElementById('scenario').value;
+      const instructions = document.getElementById('instructions').value;
+      if (!scenario) {
+        showToast('Please enter a test scenario first');
+        return;
+      }
+
+      setRunningState(true, 'Planning');
+      showSkeletonLoader();
+      switchTab('logs');
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('tabsContainer').style.display = 'flex';
+
+      abortController = new AbortController();
+
+      try {
+        const res = await fetch('/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: abortController.signal,
+          body: JSON.stringify({ scenario, instructions })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        
+        lastTestResult = data;
+        populateTestCasesTable(data.testCases, true); // Show actions in Plan mode
+        showToast('Plan generated successfully', 'success');
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          showToast('Planning stopped');
+        } else {
+          showToast('Failed to generate plan: ' + e.message);
+          document.getElementById('testCasesTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--red);">Failed to load test cases</td></tr>';
+        }
+      } finally {
+        setRunningState(false);
+      }
+    }
+
+    async function run() {
+      const scenario = document.getElementById('scenario').value;
+      if (!scenario) {
+        showToast('Please enter a test scenario');
+        return;
+      }
+
+      setRunningState(true, 'Running');
+
+      // 🔹 Reset incremental stats and UI
+      window.incrementalStats = { total: 0, pass: 0, fail: 0 };
+      window.incrementalResultsBuffer = [];
+      lastTestResult = null; // Clear previous results
+      document.getElementById('tableBody').innerHTML = '';
+      document.getElementById('testCasesTableBody').innerHTML = ''; // Clear test cases
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('tabsContainer').style.display = 'flex';
+      showSkeletonLoader();
+
+      document.getElementById('scoreTotal').textContent = '0';
+      document.getElementById('scorePass').textContent = '0';
+      document.getElementById('scoreFail').textContent = '0';
+      document.getElementById('rowCount').textContent = '0 rows';
+      document.getElementById('statsChips').style.display = 'none';
+
+      switchTab('logs');
+
+      // Ensure WebSocket is connected
+      initWebSocket();
+      await new Promise(r => setTimeout(r, 100));
+
+      abortController = new AbortController();
+
+      try {
+        const res = await fetch('/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: abortController.signal,
+          body: JSON.stringify({
+            url: document.getElementById('url').value,
+            scenario: document.getElementById('scenario').value,
+            instructions: document.getElementById('instructions').value,
+            data: document.getElementById('data').value
+          })
+        });
+        
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.error || 'Server error');
+        }
+
+        const result = await res.json();
+        lastTestResult = result;
+        renderResults(result);
+        showToast('Run completed successfully', 'success');
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          showToast('Run stopped');
+        } else {
+          showToast('Run failed: ' + e.message);
+        }
+      } finally {
+        setRunningState(false);
+      }
+    }
+
+    function stopRun() {
+      if (abortController) {
+        abortController.abort();
+      }
+      // Also tell backend to stop
+      fetch('/stop', { method: 'POST' }).catch(console.error);
+    }
+
+    function renderResults(result) {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('tabsContainer').style.display = 'flex';
+      
+      // Fallback: populate test cases if WebSocket missed them
+      const tbody = document.getElementById('testCasesTableBody');
+      if (!tbody.querySelector('tr') || tbody.querySelector('.skeleton-row')) {
+        console.log("🔄 Fallback: Populating test cases from final result");
+        populateTestCasesTable(result.testCases, true); // Show actions now that it's done
+      } else {
+        // Even if already populated, we need to show the action buttons now
+        populateTestCasesTable(result.testCases, true);
+      }
+
+      switchTab('result');
+
+      // Note: Table rows were already appended incrementally via WebSocket.
+      // We just ensure the summary section is ready.
+
+      // Update progress bars correctly based on final stats
+      const total = window.incrementalStats.total;
+      const pass = window.incrementalStats.pass;
+      const fail = window.incrementalStats.fail;
+
+      document.getElementById('barPass').style.width = total ? (pass / total * 100) + '%' : '0%';
+      document.getElementById('barFail').style.width = total ? (fail / total * 100) + '%' : '0%';
+
+      // Summary
+      document.getElementById('summary').textContent = "Click 'Generate Summary' to analyze these results.";
+      document.getElementById('btnGenerateSummaryHeader').style.display = 'flex';
+    }
+
+    async function generateSummary() {
+      const btnHeader = document.getElementById('btnGenerateSummaryHeader');
+      const summaryEl = document.getElementById('summary');
+      const summaryCard = document.querySelector('.summary-card');
+      const skeleton = document.getElementById('summarySkeleton');
+      
+      if (btnHeader) {
+        btnHeader.disabled = true;
+        btnHeader.style.opacity = '0.5';
+        btnHeader.textContent = 'Generating...';
+      }
+      
+      summaryCard.style.display = 'block';
+      summaryEl.style.display = 'none';
+      skeleton.style.display = 'flex';
+      
+      summaryCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      try {
+        const resultsToSummarize = (lastTestResult && lastTestResult.results) ? lastTestResult.results : window.allIncrementalResults;
+        const res = await fetch('/summary', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ results: resultsToSummarize })
+        });
+        const data = await res.json();
+        summaryEl.textContent = data.summary || 'No summary generated.';
+      } catch (e) {
+        showToast('Error: ' + e.message);
+        summaryEl.textContent = 'Error generating summary.';
+      } finally {
+        if (skeleton) skeleton.style.display = 'none';
+        if (summaryEl) summaryEl.style.display = 'block';
+        if (btnHeader) {
+          btnHeader.disabled = false;
+          btnHeader.style.opacity = '1';
+          btnHeader.textContent = 'AI Summary';
+        }
+      }
+    }
+
+    function escHtml(str) {
+      if (str == null) return '—';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+
+</html>

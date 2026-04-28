@@ -1,0 +1,3 @@
+npm install express playwright openai ws nodemailer
+npx playwright install
+npm install @google/generative-ai
